@@ -14,10 +14,14 @@
 # a setting changes, puppetserver is restarted shortly after the run, so
 # that a server applying its own catalog still sends its report.
 #
+# `max_queued_requests` and `max_retry_delay` set the request queue limit in
+# the same file. The plan does not recommend values for them: the right
+# limit depends on how many agents check in and how often, not on the host.
+#
 # The class fails rather than leave puppetserver unable to restart: when
-# another conf.d file also sets `max-active-instances`, and when the host has
-# less memory than OpenVox Server needs to start with `heap_mb`, 1.1 times
-# the heap.
+# another conf.d file also sets one of the `jruby-puppet` settings it is
+# given, and when the host has less memory than OpenVox Server needs to
+# start with `heap_mb`, 1.1 times the heap.
 #
 # For servers no other module manages. With theforeman-puppet, use the
 # plan's `hiera=theforeman-puppet` output instead. Where OpenVox Server is not
@@ -32,6 +36,18 @@
 # @param reserved_code_cache_mb
 #   JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`. The JVM does
 #   not start with more than 2048.
+#
+# @param max_queued_requests
+#   Requests that may wait for a JRuby instance,
+#   `jruby-puppet.max-queued-requests`. Once that many are waiting, the
+#   server answers agents with a 503 response and a `Retry-After` header,
+#   and they sleep and retry. Unset, the queue has no limit.
+#
+# @param max_retry_delay
+#   The longest `Retry-After` the server gives with those responses, in
+#   seconds, `jruby-puppet.max-retry-delay`. The server's default is 1800;
+#   with 0 it sends no `Retry-After`. Has an effect only with
+#   `max_queued_requests`.
 #
 # @param restart
 #   Whether to restart puppetserver, when it is running, after a change.
@@ -52,10 +68,21 @@
 #     reserved_code_cache_mb => 1024,
 #   }
 #
+# @example Turn agents away once 150 requests are waiting, for up to 10 minutes
+#   class { 'openvox_tune':
+#     max_active_instances   => 7,
+#     heap_mb                => 4096,
+#     reserved_code_cache_mb => 1024,
+#     max_queued_requests    => 150,
+#     max_retry_delay        => 600,
+#   }
+#
 class openvox_tune (
   Optional[Integer[1]]        $max_active_instances   = undef,
   Optional[Integer[512]]      $heap_mb                = undef,
   Optional[Integer[32, 2048]] $reserved_code_cache_mb = undef,
+  Optional[Integer[1]]        $max_queued_requests    = undef,
+  Optional[Integer[0]]        $max_retry_delay        = undef,
   Boolean                     $restart                = true,
   Integer[0]                  $restart_delay          = 30,
 ) {
@@ -99,15 +126,27 @@ class openvox_tune (
       }
     }
 
-    if $max_active_instances =~ Integer {
-      $set_elsewhere = $server['jruby_puppet'].dig('max-active-instances').then |$files| { $files - [$conf_file] }
-      if $set_elsewhere =~ Array and !empty($set_elsewhere) {
+    $jruby_settings = {
+      'max-active-instances' => $max_active_instances,
+      'max-queued-requests'  => $max_queued_requests,
+      'max-retry-delay'      => $max_retry_delay,
+    }.filter |$setting, $value| { $value =~ Integer }
+
+    if !empty($jruby_settings) {
+      $set_elsewhere = $jruby_settings.keys.map |$setting| {
+        $files = $server['jruby_puppet'].dig($setting).then |$sources| { $sources - [$conf_file] }
+        if $files =~ Array and !empty($files) {
+          "jruby-puppet.${setting} is already set in ${files.join(', ')}"
+        }
+      }.filter |$conflict| { $conflict =~ String }
+      if !empty($set_elsewhere) {
         fail(@("MSG"/L))
-          openvox_tune: jruby-puppet.max-active-instances is already set in \
-          ${set_elsewhere.join(', ')} under /etc/puppetlabs/puppetserver/conf.d, and OpenVox Server \
-          refuses to start when two files set it. Remove it there, or tune through whatever manages that file.
+          openvox_tune: ${set_elsewhere.join(' and ')} under /etc/puppetlabs/puppetserver/conf.d, \
+          and OpenVox Server refuses to start when two files set the same setting. \
+          Remove it there, or tune through whatever manages that file.
           |- MSG
       }
+      $jruby_lines = $jruby_settings.map |$setting, $value| { "    ${setting}: ${value}" }.join("\n")
 
       file { $conf:
         ensure  => file,
@@ -116,9 +155,9 @@ class openvox_tune (
         mode    => '0644',
         content => @("CONF"),
           # Managed by Puppet (openvox_tune). OpenVox Server refuses to start when
-          # another file in conf.d also sets jruby-puppet.max-active-instances.
+          # another file in conf.d also sets one of these jruby-puppet settings.
           jruby-puppet: {
-              max-active-instances: ${max_active_instances}
+          ${jruby_lines}
           }
           | CONF
         notify  => $notify,

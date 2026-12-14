@@ -244,6 +244,21 @@ is, and without `max_active_instances` the class removes its file and the
 server's default applies. The plan always gives all three, sized together;
 set them together.
 
+Two more parameters set the request queue limit in the same file:
+
+```yaml
+openvox_tune::max_queued_requests: 150
+openvox_tune::max_retry_delay: 600
+```
+
+Once `max_queued_requests` requests are waiting for a JRuby instance, the
+server answers agents with a 503 response and a `Retry-After` header of up
+to `max_retry_delay` seconds (the server's default is 1800), and the agents
+sleep and retry. Without the limit a request waits up to 20 minutes. The
+plan does not recommend values for these: the right limit depends on how
+many agents check in and how often, not on the host. Only agents get the
+503, and a run someone starts by hand sleeps like any other.
+
 When a setting changes, the class queues a restart of puppetserver for 30
 seconds later (`restart_delay`), so that a server applying its own catalog
 finishes the run, report included, first. With `restart => false` the
@@ -257,10 +272,11 @@ first five minutes. Change the settings at a quiet time.
 The class fails rather than leave puppetserver unable to restart:
 
 - OpenVox Server refuses to start when two files in `conf.d` set the same
-  setting. If another file already sets `max-active-instances`, by hand or
-  through theforeman-puppet, whose template writes all of
-  `puppetserver.conf`, the class says which. Use either this class or
-  theforeman-puppet on a server, not both.
+  setting. If another file already sets `max-active-instances` or one of
+  the queue settings the class is given, by hand or through
+  theforeman-puppet, whose template writes all of `puppetserver.conf`, the
+  class says which. Use either this class or theforeman-puppet on a server,
+  not both.
 - OpenVox Server refuses to start with less memory than 1.1 times its heap.
   If the host has less, for example after being resized, the class says so
   instead of applying `heap_mb`. Run the plan again for new values.

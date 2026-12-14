@@ -124,6 +124,55 @@ describe 'openvox_tune' do
         it { is_expected.to compile.and_raise_error(%r{max-active-instances is already set in puppetserver.conf}) }
       end
 
+      context 'with a request queue limit' do
+        let(:params) { super().merge(max_queued_requests: 150, max_retry_delay: 600) }
+
+        it 'sets it beside max-active-instances' do
+          expect(subject).to contain_file(conf)
+            .with_content(%r{^jruby-puppet: \{\n    max-active-instances: 7\n    max-queued-requests: 150\n    max-retry-delay: 600\n\}$})
+            .that_notifies(restart)
+        end
+
+        context 'without max_active_instances' do
+          let(:params) { { max_queued_requests: 150 } }
+
+          it 'writes the file with only the limit' do
+            expect(subject).to contain_file(conf).with_ensure('file')
+                                                 .with_content(%r{^jruby-puppet: \{\n    max-queued-requests: 150\n\}$})
+          end
+        end
+
+        context 'when another conf.d file sets max-queued-requests' do
+          let(:openvox_tune_fact) { server.merge('jruby_puppet' => { 'max-queued-requests' => ['tuning.conf'] }) }
+
+          it { is_expected.to compile.and_raise_error(%r{jruby-puppet\.max-queued-requests is already set in tuning\.conf under}) }
+        end
+
+        context 'when other conf.d files set two of the settings' do
+          let(:openvox_tune_fact) do
+            server.merge('jruby_puppet' => { 'max-active-instances' => ['puppetserver.conf'], 'max-retry-delay' => ['openvox_tune.conf', 'tuning.conf'] })
+          end
+
+          it 'names both' do
+            expect(subject).to compile.and_raise_error(
+              %r{max-active-instances is already set in puppetserver\.conf and jruby-puppet\.max-retry-delay is already set in tuning\.conf under},
+            )
+          end
+        end
+      end
+
+      context 'with a max_retry_delay of 0, for no Retry-After' do
+        let(:params) { super().merge(max_queued_requests: 150, max_retry_delay: 0) }
+
+        it { is_expected.to contain_file(conf).with_content(%r{^    max-retry-delay: 0$}) }
+      end
+
+      context 'with a max_queued_requests of 0' do
+        let(:params) { super().merge(max_queued_requests: 0) }
+
+        it { is_expected.to compile.and_raise_error(%r{max_queued_requests.* expects .*Integer\[1\]}) }
+      end
+
       context 'with more heap than the host can start with' do
         # OpenVox Server needs 1.1 times the heap: 4096 MB of heap needs 4506 MB.
         let(:openvox_tune_fact) { server.merge('memory_mb' => 4500) }

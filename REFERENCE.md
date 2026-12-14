@@ -50,10 +50,14 @@ alone; unset, that file is removed and the server's default applies. When
 a setting changes, puppetserver is restarted shortly after the run, so
 that a server applying its own catalog still sends its report.
 
+`max_queued_requests` and `max_retry_delay` set the request queue limit in
+the same file. The plan does not recommend values for them: the right
+limit depends on how many agents check in and how often, not on the host.
+
 The class fails rather than leave puppetserver unable to restart: when
-another conf.d file also sets `max-active-instances`, and when the host has
-less memory than OpenVox Server needs to start with `heap_mb`, 1.1 times
-the heap.
+another conf.d file also sets one of the `jruby-puppet` settings it is
+given, and when the host has less memory than OpenVox Server needs to
+start with `heap_mb`, 1.1 times the heap.
 
 For servers no other module manages. With theforeman-puppet, use the
 plan's `hiera=theforeman-puppet` output instead. Where OpenVox Server is not
@@ -79,6 +83,18 @@ class { 'openvox_tune':
 }
 ```
 
+##### Turn agents away once 150 requests are waiting, for up to 10 minutes
+
+```puppet
+class { 'openvox_tune':
+  max_active_instances   => 7,
+  heap_mb                => 4096,
+  reserved_code_cache_mb => 1024,
+  max_queued_requests    => 150,
+  max_retry_delay        => 600,
+}
+```
+
 #### Parameters
 
 The following parameters are available in the `openvox_tune` class:
@@ -86,6 +102,8 @@ The following parameters are available in the `openvox_tune` class:
 * [`max_active_instances`](#-openvox_tune--max_active_instances)
 * [`heap_mb`](#-openvox_tune--heap_mb)
 * [`reserved_code_cache_mb`](#-openvox_tune--reserved_code_cache_mb)
+* [`max_queued_requests`](#-openvox_tune--max_queued_requests)
+* [`max_retry_delay`](#-openvox_tune--max_retry_delay)
 * [`restart`](#-openvox_tune--restart)
 * [`restart_delay`](#-openvox_tune--restart_delay)
 
@@ -111,6 +129,28 @@ Data type: `Optional[Integer[32, 2048]]`
 
 JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`. The JVM does
 not start with more than 2048.
+
+Default value: `undef`
+
+##### <a name="-openvox_tune--max_queued_requests"></a>`max_queued_requests`
+
+Data type: `Optional[Integer[1]]`
+
+Requests that may wait for a JRuby instance,
+`jruby-puppet.max-queued-requests`. Once that many are waiting, the
+server answers agents with a 503 response and a `Retry-After` header,
+and they sleep and retry. Unset, the queue has no limit.
+
+Default value: `undef`
+
+##### <a name="-openvox_tune--max_retry_delay"></a>`max_retry_delay`
+
+Data type: `Optional[Integer[0]]`
+
+The longest `Retry-After` the server gives with those responses, in
+seconds, `jruby-puppet.max-retry-delay`. The server's default is 1800;
+with 0 it sends no `Retry-After`. Has an effect only with
+`max_queued_requests`.
 
 Default value: `undef`
 

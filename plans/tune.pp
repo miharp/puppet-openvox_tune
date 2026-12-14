@@ -26,6 +26,10 @@
 # max-queued-requests and multithreaded where they are set, and points out
 # an environment_timeout of 0, which makes every compile read the code again.
 #
+# The JVM does not start with a code cache above 2048 MB, so above 12
+# instances the code cache no longer grows with the pool. The plan says so
+# when it recommends that maximum.
+#
 # Run it against the whole deployment. A host whose CA service is disabled
 # in services.d/ca.cfg is a compiler and is sized like any server. When the
 # run includes a compiler, the hosts whose CA is enabled are servers with
@@ -240,6 +244,13 @@ plan openvox_tune::tune(
       out::message(@("MSG"/L))
         # Limited by memory: ${r['max-active-instances']} of ${r['instance-limit']} instances \
         fit in the ${available} MB left after the reserve.
+        |- MSG
+    }
+
+    if $code_cache >= 2048 {
+      out::message(@("MSG"/L))
+        # Note: ${r['max-active-instances']} instances share a ${code_cache} MB code cache, the largest \
+        the JVM starts with. If the code cache fills up, lower max-active-instances and add compilers.
         |- MSG
     }
 

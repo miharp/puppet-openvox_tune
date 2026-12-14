@@ -6,6 +6,19 @@ Notable changes to openvox_tune are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `openvox_tune::tune` notes when it recommends a 2048 MB code cache, the
+  largest the JVM starts with: above 12 instances the code cache no longer
+  grows with the pool, so a server whose code cache fills up needs fewer
+  instances and more compilers.
+
+### Fixed
+
+- The `openvox_tune` class rejects a `reserved_code_cache_mb` above 2048.
+  It used to write the value to `JAVA_ARGS`, and the JVM then refused to
+  start.
+
 ## [0.1.1] - 2026-10-17
 
 ### Added

@@ -30,7 +30,8 @@
 #   JVM heap, in MB, set as both `-Xms` and `-Xmx`.
 #
 # @param reserved_code_cache_mb
-#   JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`.
+#   JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`. The JVM does
+#   not start with more than 2048.
 #
 # @param restart
 #   Whether to restart puppetserver, when it is running, after a change.
@@ -52,11 +53,11 @@
 #   }
 #
 class openvox_tune (
-  Optional[Integer[1]]   $max_active_instances   = undef,
-  Optional[Integer[512]] $heap_mb                = undef,
-  Optional[Integer[32]]  $reserved_code_cache_mb = undef,
-  Boolean                $restart                = true,
-  Integer[0]             $restart_delay          = 30,
+  Optional[Integer[1]]        $max_active_instances   = undef,
+  Optional[Integer[512]]      $heap_mb                = undef,
+  Optional[Integer[32, 2048]] $reserved_code_cache_mb = undef,
+  Boolean                     $restart                = true,
+  Integer[0]                  $restart_delay          = 30,
 ) {
   $server = $facts['openvox_tune']
 

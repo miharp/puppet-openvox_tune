@@ -498,6 +498,36 @@ describe 'openvox_tune::tune', :plan do
     expect(result.value.first['other-services']).to eq(['puppetdb', 'postgresql@16-main'])
   end
 
+  context 'with the code cache' do
+    def code_cache_note(instances)
+      "# Note: #{instances} instances share a 2048 MB code cache, the largest " \
+        'the JVM starts with. If the code cache fills up, lower max-active-instances and add compilers.'
+    end
+
+    it 'says when the code cache is as large as the JVM starts with' do
+      expect_task('openvox_tune::host_resources')
+        .with_targets('large.example.com')
+        .always_return(host_resources(32, 128_000))
+      expect_out_message.with_params(code_cache_note(31))
+      expect_out_message.with_params('JAVA_ARGS: -Xms16384m -Xmx16384m -XX:ReservedCodeCacheSize=2048m')
+
+      result = run_plan('openvox_tune::tune', 'targets' => 'large.example.com')
+      expect(result).to be_ok
+      expect(result.value.first['max-active-instances']).to eq(31)
+    end
+
+    it 'leaves the note out while the code cache can still grow' do
+      expect_task('openvox_tune::host_resources')
+        .with_targets('medium.example.com')
+        .always_return(host_resources(13, 64_000))
+      expect_out_message.with_params(code_cache_note(12)).not_be_called
+      expect_out_message.with_params('JAVA_ARGS: -Xms6656m -Xmx6656m -XX:ReservedCodeCacheSize=1024m')
+
+      result = run_plan('openvox_tune::tune', 'targets' => 'medium.example.com')
+      expect(result).to be_ok
+    end
+  end
+
   it 'leaves the note out when reserved_memory_mb is passed' do
     expect_task('openvox_tune::host_resources')
       .with_targets('puppet.example.com')

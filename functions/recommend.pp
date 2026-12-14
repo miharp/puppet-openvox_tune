@@ -29,7 +29,8 @@
 #   after the reserve and the host has at least 1.1 times the heap, which
 #   OpenVox Server checks at startup. `jvm-heap-mb`: 512 MB plus
 #   `memory_per_jruby_mb` per instance. `reserved-code-cache-mb`: 512 MB
-#   below 6 instances, 1024 MB for 6 to 12, 2048 MB above.
+#   below 6 instances, 1024 MB for 6 to 12, 2048 MB above, which is the
+#   largest the JVM starts with.
 #   `memory-per-jruby-mb`, `reserved-memory-mb` and `available-memory-mb`:
 #   what it was sized with. `instance-limit`: the instances the CPUs and
 #   role allow before memory is counted. `limited-by`: `cpu`, `role` or

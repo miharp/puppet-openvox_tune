@@ -107,9 +107,10 @@ Default value: `undef`
 
 ##### <a name="-openvox_tune--reserved_code_cache_mb"></a>`reserved_code_cache_mb`
 
-Data type: `Optional[Integer[32]]`
+Data type: `Optional[Integer[32, 2048]]`
 
-JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`.
+JVM reserved code cache, in MB, `-XX:ReservedCodeCacheSize`. The JVM does
+not start with more than 2048.
 
 Default value: `undef`
 
@@ -185,7 +186,8 @@ limit, lowered until the heap and code cache fit in the memory left
 after the reserve and the host has at least 1.1 times the heap, which
 OpenVox Server checks at startup. `jvm-heap-mb`: 512 MB plus
 `memory_per_jruby_mb` per instance. `reserved-code-cache-mb`: 512 MB
-below 6 instances, 1024 MB for 6 to 12, 2048 MB above.
+below 6 instances, 1024 MB for 6 to 12, 2048 MB above, which is the
+largest the JVM starts with.
 `memory-per-jruby-mb`, `reserved-memory-mb` and `available-memory-mb`:
 what it was sized with. `instance-limit`: the instances the CPUs and
 role allow before memory is counted. `limited-by`: `cpu`, `role` or
@@ -361,6 +363,10 @@ says when they already match. It also shows environment_timeout, as the
 server resolves it from puppet.conf, and max-requests-per-instance,
 max-queued-requests and multithreaded where they are set, and points out
 an environment_timeout of 0, which makes every compile read the code again.
+
+The JVM does not start with a code cache above 2048 MB, so above 12
+instances the code cache no longer grows with the pool. The plan says so
+when it recommends that maximum.
 
 Run it against the whole deployment. A host whose CA service is disabled
 in services.d/ca.cfg is a compiler and is sized like any server. When the

@@ -329,6 +329,12 @@ the memory left after the reserve, and the plan says so when memory is the
 limit. The heap also stays within the host's memory divided by 1.1:
 OpenVox Server checks that at startup and exits when the heap is larger.
 
+The JVM does not start with a code cache above 2048 MB, so above 12
+instances the code cache no longer grows with the pool, and the plan adds a
+note when it recommends that maximum. If the code cache fills up on such a
+server, lower `max-active-instances` and add compilers. For the same reason
+the class does not accept a `reserved_code_cache_mb` above 2048.
+
 On a host too small for even one instance, the plan still recommends one
 (a 1024 MB heap) and prints a warning. That is still worth applying: the
 packaged 2 GB heap fails the startup check on any host with less than about

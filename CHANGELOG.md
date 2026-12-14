@@ -8,6 +8,11 @@ Notable changes to openvox_tune are recorded here. The format follows
 
 ### Added
 
+- The `openvox_tune` class takes `max_queued_requests` and
+  `max_retry_delay`, which set the request queue limit
+  (`jruby-puppet.max-queued-requests` and `max-retry-delay`) in its
+  `conf.d/openvox_tune.conf`. Both are optional, and the plan does not
+  recommend values for them.
 - `openvox_tune::tune` notes when it recommends a 2048 MB code cache, the
   largest the JVM starts with: above 12 instances the code cache no longer
   grows with the pool, so a server whose code cache fills up needs fewer

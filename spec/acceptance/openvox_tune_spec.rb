@@ -74,14 +74,15 @@ describe 'openvox_tune' do
 
     it_behaves_like 'an idempotent resource' do
       let(:manifest) do
-        "class { 'openvox_tune': max_active_instances => 2, heap_mb => 1536, reserved_code_cache_mb => 512, restart_delay => 5 }"
+        "class { 'openvox_tune': max_active_instances => 2, heap_mb => 1536, reserved_code_cache_mb => 512, " \
+          'max_queued_requests => 50, max_retry_delay => 60, restart_delay => 5 }'
       end
     end
 
     describe 'afterwards' do
       it 'writes the settings' do
         defaults = file('/etc/default/puppetserver').exists? ? '/etc/default/puppetserver' : '/etc/sysconfig/puppetserver'
-        expect(file("#{CONFD}/openvox_tune.conf").content).to match(%r{max-active-instances: 2$})
+        expect(file("#{CONFD}/openvox_tune.conf").content).to match(%r{max-active-instances: 2\n    max-queued-requests: 50\n    max-retry-delay: 60$})
         expect(file(defaults).content).to match(%r{^JAVA_ARGS="-Xms1536m -Xmx1536m .*-XX:ReservedCodeCacheSize=512m"$})
       end
 

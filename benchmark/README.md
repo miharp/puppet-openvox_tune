@@ -20,8 +20,13 @@ requests in flight in turn. For each level, the analysis reports:
 - catalogs per minute, and p50 and p95 latency, from the load generator;
 - how long each request waited for a free JRuby and how long it held one
   compiling, from the `jruby.borrow-time` in the server's access log;
-- the server's CPU use and puppetserver's memory, from a sampler on the
-  server.
+- the server's CPU use, puppetserver's memory and the JVM code cache in
+  use, from a sampler on the server.
+
+The JVM doesn't start with a code cache above 2048 MB, so the code cache
+figure shows how close a pool of that size comes to the limit. The analysis
+also lists it per minute, warm-ups included, to show whether it is still
+growing.
 
 Catalogs are compiled, never applied, so the load generator needs only the
 agent package.
@@ -33,10 +38,10 @@ agent package.
   from puppetlabs-apache, puppetlabs-mysql and puppetlabs-firewall, about
   1,500 resources. The server's node block includes `openvox_tune`.
 - `bench.sh`: runs on the load generator and logs every request.
-- `cpu.sh`: runs on the server and logs CPU use and puppetserver's memory
-  every 2 seconds.
-- `jvm.sh`: prints puppetserver's heap use and GC totals, to check that a
-  configuration isn't short of heap.
+- `cpu.sh`: runs on the server and logs CPU use, puppetserver's memory and
+  the code cache in use every 2 seconds.
+- `jvm.sh`: prints puppetserver's heap and code cache use and GC totals, to
+  check that a configuration isn't short of heap.
 - `analyze.rb`: turns the logs into the tables in [results/](results/).
 
 ## Running it

@@ -6,6 +6,7 @@
 require 'csv'
 require 'json'
 require 'optparse'
+require_relative 'fleet'
 
 options = { samples: nil, warmup: 2.0, timeline: nil }
 dir = OptionParser.new do |o|
@@ -75,7 +76,7 @@ def agent_cells(from, to)
   requests = within(REQUESTS, from, to)
   catalogs = requests.select { |r| r.kind == 'catalog' && r.status == '200' }.map(&:ms)
   results = runs.map(&:result).tally
-  [show(runs.size / ((to - from) / 60)), results.fetch('ok', 0), results.fetch('failed', 0), results.fetch('skipped', 0) + results.fetch('unfinished', 0),
+  [show(runs.size / ((to - from) / 60)), results.fetch('ok', 0), results.fetch('failed', 0) + results.fetch('crashed', 0), results.fetch('skipped', 0) + results.fetch('unfinished', 0),
    seconds(percentile(catalogs, 0.5)), seconds(percentile(catalogs, 0.95)), seconds(catalogs.max), *[0.5, 0.95].map { |share| show(percentile(runs.map(&:seconds).compact, share), ' s') },]
 end
 AGENT_HEADER = ['Runs/min', 'OK', 'Failed', 'Not started or finished', 'Catalog p50', 'p95', 'Max', 'Whole run p50', 'Whole run p95'].freeze
@@ -108,9 +109,8 @@ steps.last(1).each do |size, from, to|
           [kind, show(list.size / ((to - from) / 60)), seconds(percentile(list.map(&:ms), 0.5)), seconds(percentile(list.map(&:ms), 0.95)),
            show(100 * list.sum(&:ms) / time, ' %'), list.count { |r| r.status != '200' },]
         end)
-  roles = RUNS.to_h { |run| [run.node, run.role] }
   table("Catalogs with #{size} nodes", ['Role', 'Catalogs', 'Size, KB', 'p50', 'p95'],
-        requests.select { |r| r.kind == 'catalog' && r.status == '200' }.group_by { |r| roles[r.node] }.sort_by { |_, list| -list.size }.map do |role, list|
+        requests.select { |r| r.kind == 'catalog' && r.status == '200' }.group_by { |r| Fleet.node(r.node).role }.sort_by { |_, list| -list.size }.map do |role, list|
           [role, list.size, list.map(&:bytes).max / 1024, seconds(percentile(list.map(&:ms), 0.5)), seconds(percentile(list.map(&:ms), 0.95))]
         end)
 end

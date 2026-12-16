@@ -26,7 +26,7 @@ MB = 1_048_576
 # certificate, which isn't issued for localhost.
 def status(url)
   uri = URI("#{url}/status/v1/services?level=debug")
-  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https', verify_mode: OpenSSL::SSL::VERIFY_NONE, open_timeout: 3, read_timeout: 5) do |http|
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https', verify_mode: OpenSSL::SSL::VERIFY_NONE, open_timeout: 3, read_timeout: 25) do |http|
     JSON.parse(http.get(uri.request_uri).body)
   end
 rescue StandardError

@@ -135,6 +135,7 @@ class Agent
 
   # Waits and tries again when the server is too busy, as the agent does.
   def send_request(kind, request)
+    started = now
     loop do
       started = now
       response = connection.request(request)

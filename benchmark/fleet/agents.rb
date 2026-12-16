@@ -184,6 +184,10 @@ def work(worker, runs, options, start, tls)
       rescue Agent::Failure => e
         File.write(errors, "#{Time.now.utc.iso8601} #{node.certname} #{e.message}\n", mode: 'a')
         'failed'
+      rescue StandardError => e
+        # A fault in the benchmark itself, not an answer from the server.
+        File.write(errors, "#{Time.now.utc.iso8601} #{node.certname} #{e.full_message(highlight: false)}\n", mode: 'a')
+        'crashed'
       end
       log.run(step, node, planned, lag, Process.clock_gettime(Process::CLOCK_MONOTONIC) - began, result)
     end

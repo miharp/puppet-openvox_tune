@@ -6,7 +6,8 @@
 # cpu.log and puppetserver-access.log (or its rotated .gz files) from the
 # server. Prints, in Markdown, a table per label and the average compile time
 # per minute of each run, warm-ups included, which shows how long the JRubies
-# took to warm up.
+# took to warm up. When cpu.log has the code cache columns, it also prints the
+# code cache in use per minute.
 require 'time'
 require 'zlib'
 
@@ -38,6 +39,13 @@ def fmt(value, digits = 1)
   value.nil? ? '-' : format("%.#{digits}f", value)
 end
 
+# The largest code cache reading in MB, or nil without one. Logs from before
+# the code cache columns have none, and a reading is 0 when the server didn't
+# answer in time.
+def code_cache(samples)
+  samples.filter_map { |s| s[4] if s[4]&.positive? }.max
+end
+
 # Leaves out the first and last few seconds of a window, where a level ramps
 # up and drains.
 def inside(rows, start, finish)
@@ -46,8 +54,8 @@ end
 
 levels.reject { |l| l[0].start_with?('warmup') }.group_by(&:first).each do |label, rows|
   puts "### #{label}", ''
-  puts '| Concurrent requests | Catalogs/min | p50 s | p95 s | Wait for a JRuby s | Compile s | Errors | CPU busy % | Steal % | RSS MB |'
-  puts '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+  puts '| Concurrent requests | Catalogs/min | p50 s | p95 s | Wait for a JRuby s | Compile s | Errors | CPU busy % | Steal % | RSS MB | Code cache MB |'
+  puts '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
   rows.each do |_, level, start, finish|
     start = start.to_f
     finish = finish.to_f
@@ -66,6 +74,7 @@ levels.reject { |l| l[0].start_with?('warmup') }.group_by(&:first).each do |labe
       fmt(average(samples.map { |s| s[1] }), 0),
       fmt(average(samples.map { |s| s[2] }), 0),
       samples.map { |s| s[3] }.max,
+      code_cache(samples) || '-',
     ].join(' | ')
     puts "| #{row} |"
   end
@@ -77,4 +86,14 @@ levels.group_by(&:first).each do |label, rows|
   start = rows.first[2].to_f
   by_minute = access.select { |t, _, _| t.between?(start, rows.last[3].to_f) }.group_by { |t, _, _| ((t - start) / 60).floor }
   puts "- #{label}: " + by_minute.sort.map { |minute, r| "#{minute}: #{fmt(average(r.map { |_, _, b| b / 1000.0 }))}" }.join(', ')
+end
+
+if code_cache(cpu)
+  puts '', '### Code cache in use per minute (MB)', ''
+  levels.group_by(&:first).each do |label, rows|
+    start = rows.first[2].to_f
+    samples = cpu.select { |s| s[0].between?(start, rows.last[3].to_f) }
+    by_minute = samples.group_by { |s| ((s[0] - start) / 60).floor }
+    puts "- #{label}, #{samples.map { |s| s[5] }.max} MB reserved: " + by_minute.sort.map { |minute, r| "#{minute}: #{code_cache(r) || '-'}" }.join(', ')
+  end
 end

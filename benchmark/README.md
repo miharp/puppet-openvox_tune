@@ -5,6 +5,9 @@ many catalogs an OpenVox Server compiles per minute, and how long agents
 wait, as the number of concurrent requests grows. Results are in
 [results/](results/). This directory is not part of the module on the Forge.
 
+[fleet/](fleet/) has a second benchmark, which simulates a whole fleet of
+agents instead of repeating one catalog.
+
 **Don't run this against a production server.** It keeps the server's
 JRubies busy for as long as it runs, so real agents queue behind it. With
 PuppetDB, every compile also sends PuppetDB a catalog to store. To see how

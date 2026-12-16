@@ -1,0 +1,7 @@
+<%- | Optional[String] $role, Optional[String] $datacenter | -%>
+<%= $trusted['certname'] %>
+Role:       <%= $role %>
+Datacenter: <%= $datacenter %>
+System:     <%= $facts['os']['name'] %> <%= $facts['os']['release']['full'] %>, kernel <%= $facts['kernelrelease'] %>
+Memory:     <%= $facts['memory']['system']['total'] %>, <%= $facts['processors']['count'] %> CPUs
+Address:    <%= $facts['networking']['ip'] %>

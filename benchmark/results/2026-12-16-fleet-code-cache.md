@@ -3,6 +3,9 @@
 What does a JVM with its default code cache of 240 MB do under the load of a
 fleet, with the packaged 4 JRubies and with 7?
 
+These tests ran OpenVox Server 8.x. Version 9 uses less:
+[results for 9.3.0](2026-12-17-fleet-code-cache-openvox9.md).
+
 ## Setup
 
 All tests ran the [fleet benchmark](../fleet/README.md) for 30 minutes after a

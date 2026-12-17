@@ -22,6 +22,9 @@ these ways:
 | Data | plain Hiera | 6 Hiera levels with deep merges, and secrets in eyaml |
 | OpenVoxDB | stores catalogs | also facts, reports, exported resources and queries from manifests |
 
+Results are in [../results/](../results/), in the files with `fleet` in their
+name.
+
 **Don't run this against a production server.** `build.rb` replaces the
 production environment, and the load is meant to go past what the server can
 take.

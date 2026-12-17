@@ -1,0 +1,10 @@
+<%- | String $name, String $calendar | -%>
+[Unit]
+Description=Run <%= $name %> regularly
+
+[Timer]
+OnCalendar=<%= $calendar %>
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

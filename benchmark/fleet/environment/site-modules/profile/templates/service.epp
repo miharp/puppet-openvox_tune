@@ -1,0 +1,12 @@
+<%- | String $name, String $memory | -%>
+[Unit]
+Description=<%= $name %>
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/<%= $name %> --config /etc/<%= $name %>.conf
+MemoryMax=<%= $memory %>
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

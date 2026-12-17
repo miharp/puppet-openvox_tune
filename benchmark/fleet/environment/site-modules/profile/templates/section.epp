@@ -1,0 +1,6 @@
+<%- | String $section, Hash $settings | -%>
+[<%= $section %>]
+<% $settings.each |$key, $value| { -%>
+<%= $key %> = <%= $value %>
+<% } -%>
+

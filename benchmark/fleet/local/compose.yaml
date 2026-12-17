@@ -1,0 +1,62 @@
+# A small stack to check the benchmark itself on a workstation. Don't use its
+# numbers: everything shares one machine, and the server has two JRubies.
+name: fleet-benchmark
+services:
+  puppet:
+    image: ghcr.io/openvoxproject/openvoxserver:8.19.0
+    hostname: puppet
+    environment:
+      OPENVOXSERVER_HOSTNAME: puppet
+      OPENVOXSERVER_MAX_ACTIVE_INSTANCES: 2
+      OPENVOXSERVER_ENABLE_ENV_CACHE_DEL_API: "true"
+      OPENVOXSERVER_JAVA_ARGS: -Xms1536m -Xmx1536m
+    volumes:
+      - code:/etc/puppetlabs/code
+      - results:/var/tmp/fleet
+      - ..:/fleet:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksS https://puppet:8140/status/v1/simple | grep -q '^running$'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  openvoxdb:
+    image: ghcr.io/openvoxproject/openvoxdb:8.19.0
+    hostname: openvoxdb
+    depends_on:
+      puppet:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksS https://openvoxdb:8081/status/v1/simple | grep -q '^running$'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  postgres:
+    image: docker.io/library/postgres:19-alpine
+    environment:
+      POSTGRES_DB: openvoxdb
+      POSTGRES_USER: openvoxdb
+      POSTGRES_PASSWORD: openvoxdb
+    volumes:
+      - ./postgresql_init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openvoxdb -d openvoxdb"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  loadgen:
+    image: ghcr.io/openvoxproject/openvoxagent:8.34.0
+    hostname: loadgen.example.com
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    volumes:
+      - ..:/fleet:ro
+      - results:/var/tmp/fleet
+
+volumes:
+  code:
+  results:

@@ -58,7 +58,8 @@ optimized ("non-profiled") code. That half fills first:
 
 **These tests don't answer that.** On the Hetzner server, runs with the same
 settings differed more than 240 and 1024 MB did. All with 7 JRubies and 3000
-nodes:
+nodes. Half of the catalogs took less time than the p50; in the full results,
+95% took less than the p95:
 
 | Code cache | When | CPU | Catalog p50 |
 |---:|---|---:|---:|

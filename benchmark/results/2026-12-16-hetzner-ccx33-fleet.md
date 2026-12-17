@@ -21,7 +21,8 @@
 
 ### How many nodes?
 
-Catalog times and CPU use, without the first 3 minutes at each fleet size:
+Catalog times and CPU use, without the first 3 minutes at each fleet size. Half
+of the catalogs took less time than the p50, and 95% took less than the p95:
 
 | Nodes | `default` p50 | p95 | CPU | `tuned` p50 | p95 | CPU |
 |---:|---:|---:|---:|---:|---:|---:|

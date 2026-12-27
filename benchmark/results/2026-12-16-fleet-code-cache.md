@@ -3,8 +3,10 @@
 What does a JVM with its default code cache of 240 MB do under the load of a
 fleet, with the packaged 4 JRubies and with 7?
 
-These tests ran OpenVox Server 8.x. Version 9 uses less:
-[results for 9.3.0](2026-12-17-fleet-code-cache-openvox9.md).
+These tests ran OpenVox Server 8.x. For 9.3.0, 240 MB was enough on an
+[arm64 virtual machine with Java 25](2026-12-17-fleet-code-cache-openvox9.md),
+but not on an
+[x86_64 server with Java 21](2026-12-27-fleet-heap-and-code-cache-openvox9.md).
 
 ## Setup
 

@@ -4,9 +4,13 @@ Does OpenVox Server 9 need more than the JVM's default code cache of 240 MB?
 The [tests on 8.x](2026-12-16-fleet-code-cache.md) filled it, with the packaged
 4 JRubies and with 7.
 
-**With the packaged settings, no.** After 90 minutes of load, the server kept
-about as much optimized code with 240 MB as with 512 MB. With 7 JRubies, that
-part of the cache did fill up.
+**On this virtual machine, with the packaged settings, no.** After 90 minutes
+of load, the server kept about as much optimized code with 240 MB as with
+512 MB. With 7 JRubies, that part of the cache did fill up.
+
+A [later test](2026-12-27-fleet-heap-and-code-cache-openvox9.md) on an x86_64
+server with Java 21 gave a different answer: with the packaged settings, the
+JVM switched its compiler off after 30 minutes.
 
 ## Setup
 
